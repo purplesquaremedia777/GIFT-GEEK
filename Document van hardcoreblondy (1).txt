@@ -1,0 +1,166 @@
+﻿import streamlit as st
+import google.generativeai as genai
+import urllib.parse
+
+# --- 1. CONFIGURATIE & LUXE STYLING (MARKTPLAATS EDITIE) ---
+st.set_page_config(page_title="GiftGeek Global Marketplace v4.0", page_icon="🛍️", layout="wide")
+
+st.markdown("""
+    <style>
+    .main { background-color: #0e1117; color: white; }
+    
+    /* Shop Knoppen Styling */
+    .stLinkButton>a {
+        width: 100% !important;
+        border-radius: 10px !important;
+        font-weight: bold !important;
+        text-align: center !important;
+        border: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin-bottom: 10px !important;
+    }
+    .stLinkButton>a:hover { opacity: 0.9 !important; }
+
+    /* iDEAL Betaalknop */
+    .stButton>button {
+        width: 100% !important;
+        background-color: #cc0066 !important; /* iDEAL Roze */
+        color: white !important;
+        font-weight: bold !important;
+        border-radius: 20px !important;
+        border: 1px solid #99004d !important;
+    }
+
+    .gift-card {
+        background-color: #1e2130;
+        padding: 20px;
+        border-radius: 15px;
+        border-left: 5px solid #FFD700;
+        margin-bottom: 20px;
+    }
+    .result-text { color: white !important; }
+    h1 { color: #FFD700; font-family: 'Courier New', monospace; }
+    h2 { color: #FFD700; }
+    </style>
+    """, unsafe_content_code=True)
+
+# --- 2. AI MOTOR EN SHOP CONFIGURATIE ---
+# Gebruik st.secrets["GEMINI_KEY"] voor GitHub/Streamlit Cloud
+try:
+    API_KEY = st.secrets["GEMINI_KEY"]
+except:
+    API_KEY = "JOUW_API_KEY_HIER" # Voor lokaal testen
+
+genai.configure(api_key=API_KEY)
+model = genai.GenerativeModel('gemini-1.5-flash')
+
+# --- 3. COMMERCIELE SHOP ENGINE ---
+# Vul hier je eigen affiliate ID's in om geld te verdienen!
+AFFILIATE_IDS = {
+    "Bol.com": "AFL_ID_BOL",
+    "Temu": "AFL_ID_TEMU",
+    "Amazon": "AFL_ID_AMAZON",
+    "Walmart": "AFL_ID_WALMART",
+    "Alibaba": "AFL_ID_ALIBABA",
+    "Shopee": "AFL_ID_SHOPEE",
+    "JD.com": "AFL_ID_JD",
+    "TikTok": "AFL_ID_TIKTOK",
+    "Mercado": "AFL_ID_MERCADO",
+    "Pinduoduo": "AFL_ID_PINDUODUO"
+}
+
+def get_shop_links(search_term, budget):
+    encoded_term = urllib.parse.quote(search_term)
+    
+    # Specifieke budget-query voor budget-gadgets (Temu, Shopee, Alibaba, Pinduoduo)
+    is_budget = budget < 25
+    gadget_term = urllib.parse.quote(f"useful unique budget gadget {search_term}") if is_budget else encoded_term
+    
+    return [
+        {"name": "Bol.com", "url": f"https://www.bol.com/nl/nl/s/?searchtext={encoded_term}&partner_id={AFFILIATE_IDS['Bol.com']}", "color": "#0000ff", "text_color": "white", "logo": "https://img.logo.dev/bol.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Temu", "url": f"https://www.temu.com/search_result.html?search_key={gadget_term}&affiliate_id={AFFILIATE_IDS['Temu']}", "color": "#ff6600", "text_color": "white", "logo": "https://img.logo.dev/temu.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Amazon", "url": f"https://www.amazon.nl/s?k={encoded_term}&tag={AFFILIATE_IDS['Amazon']}", "color": "#232f3e", "text_color": "#ff9900", "logo": "https://img.logo.dev/amazon.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Walmart", "url": f"https://www.walmart.com/search?q={encoded_term}&aff={AFFILIATE_IDS['Walmart']}", "color": "#0071ce", "text_color": "white", "logo": "https://img.logo.dev/walmart.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Alibaba", "url": f"https://www.alibaba.com/showroom/{gadget_term}.html?af={AFFILIATE_IDS['Alibaba']}", "color": "#ff6a00", "text_color": "white", "logo": "https://img.logo.dev/alibaba.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "TikTok Shop", "url": f"https://www.tiktok.com/search?q={gadget_term}&ref={AFFILIATE_IDS['TikTok']}", "color": "#000000", "text_color": "#ff0050", "logo": "https://img.logo.dev/tiktok.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Shopee", "url": f"https://shopee.com/search?keyword={gadget_term}&ref={AFFILIATE_IDS['Shopee']}", "color": "#ee4d2d", "text_color": "white", "logo": "https://img.logo.dev/shopee.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "JD.com", "url": f"https://search.jd.com/Search?keyword={encoded_term}&aff={AFFILIATE_IDS['JD']}", "color": "#e6162d", "text_color": "white", "logo": "https://img.logo.dev/jd.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Mercado Libre", "url": f"https://lista.mercadolibre.com.ar/{encoded_term}&ref={AFFILIATE_IDS['Mercado']}", "color": "#ffe600", "text_color": "#2d3277", "logo": "https://img.logo.dev/mercadolibre.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"},
+        {"name": "Pinduoduo", "url": f"https://mobile.yangkeduo.com/search_result.html?search_key={gadget_term}&aff={AFFILIATE_IDS['Pinduoduo']}", "color": "#e02e24", "text_color": "white", "logo": "https://img.logo.dev/pinduoduo.com?token=pk_Dmx_P3GvSdyv98D2D5u2fQ"}
+    ]
+
+# --- 4. INTERFACE ---
+with st.sidebar:
+    st.header("🌍 Global Marketplace")
+    user_lang = st.text_input("Language / Taal:", value="Dutch")
+    budget = st.select_slider("Budget (€)", options=[5, 15, 25, 50, 100, 250, 500, 1000], value=50)
+    
+    st.divider()
+    st.subheader("💳 iDEAL Betaling")
+    # Placeholder voor iDEAL betaling
+    st.info("Koppel deze knop aan een Payment Provider zoals Mollie of Stripe.")
+    
+    # Custom HTML voor iDEAL Betaalknop
+    st.markdown('<a href="https://www.ideal.nl/" target="_blank"><button style="width:100%; height: 50px; background-color: #cc0066; color: white; border: none; border-radius: 20px; font-weight: bold; cursor: pointer;"><img src="https://img.logo.dev/ideal.nl?token=pk_Dmx_P3GvSdyv98D2D5u2fQ" width="20" style="margin-right: 10px;"> Open iDEAL Betaalverzoek</button></a>', unsafe_content_code=True)
+    
+    st.divider()
+    with st.expander("ℹ️ About GiftGeek Global"):
+        st.write("GiftGeek uses Gemini 1.5 Flash to generate personalized gift ideas and connects you directly to the world's largest online marketplaces. 🛒")
+
+st.title("🎁 GiftGeek Global Marketplace")
+st.markdown("### *Find the perfect gift, shop worldwide, and pay with iDEAL.*")
+
+desc = st.text_area("Who is this person?", placeholder="Bijv: Mijn zus, houdt van boeken, leest graag thrillers, budget €20...")
+
+if st.button("Start AI Gift Search ✨"):
+    if desc:
+        with st.spinner("AI is analyzing, designing, and searching worldwide..."):
+            prompt = f"""
+            Provide 3 gift ideas for: {desc}. Budget: €{budget}. Language: {user_lang}.
+            For EACH suggestion, provide exactly this format:
+            Name: [Name]
+            Search: [English Search Term]
+            Why: [Reason]
+            Separate suggestions by '---'.
+            """
+            response = model.generate_content(prompt)
+            st.session_state['results'] = response.text.split('---')
+            st.session_state['ready'] = True
+    else:
+        st.error("Please describe the person first!")
+
+# --- 5. DISPLAY RESULTS & GLOBAL SHOPS ---
+if st.session_state.get('ready'):
+    for i, item in enumerate(st.session_state['results']):
+        if len(item.strip()) > 10:
+            st.markdown(f'<div class="gift-card result-text">{item}</div>', unsafe_content_code=True)
+            
+            try:
+                g_name = item.split("Name:")[1].split('\n')[0].strip()
+                s_term = item.split("Search:")[1].split('\n')[0].strip()
+            except:
+                g_name = "Gift"; s_term = "Gift"
+
+            # Genereer commerciële links
+            st.write("🛒 **Shop online (Global Marketplace):**")
+            links = get_shop_links(s_term, budget)
+            
+            # Shop knoppen in een grid tonen met Logo's en Kleuren
+            shop_cols = st.columns(len(links))
+            for idx, shop in enumerate(links):
+                with shop_cols[idx]:
+                    # Custom HTML/CSS voor de knop om de kleur te forceren
+                    st.markdown(f'<a href="{shop["url"]}" target="_blank" style="text-decoration: none;"><div style="display:flex; align-items:center; justify-content:center; width:100%; height: 50px; background-color: {shop["color"]}; color: {shop["text_color"]}; font-weight: bold; border-radius: 10px; margin-bottom: 10px; border: none; font-size: 14px;"><img src="{shop["logo"]}" width="20" style="margin-right: 10px;"> {shop["name"]}</div></a>', unsafe_content_code=True)
+            
+            # Extra acties
+            action_c1, action_c2 = st.columns(2)
+            with action_c1:
+                if st.button(f"✍️ Card Writer", key=f"c_{i}"):
+                    card_prompt = f"Write a {user_lang} card text for {g_name} based on {desc}."
+                    st.markdown(f'<div class="card-text">{model.generate_content(card_prompt).text}</div>', unsafe_content_code=True)
+            with action_c2:
+                if st.button(f"🎁 Wrap Advisor", key=f"w_{i}"):
+                    wrap_prompt = f"Give creative {user_lang} wrapping advice for {g_name}."
+                    st.markdown(f'<div class="wrap-text">{model.generate_content(wrap_prompt).text}</div>', unsafe_content_code=True)

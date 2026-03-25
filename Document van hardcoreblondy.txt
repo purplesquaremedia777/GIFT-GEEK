@@ -1,0 +1,8 @@
+﻿# NIET DOEN: API_KEY = "AIzaSy..." 
+# WEL DOEN:
+import streamlit as st
+
+try:
+    API_KEY = st.secrets["GEMINI_KEY"]
+except:
+    API_KEY = "HIER_JE_LOKALE_SLEUTEL_VOOR_TESTEN"
